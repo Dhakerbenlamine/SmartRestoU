@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_restou/models/menu_item.dart';
+import 'package:smart_restou/models/reservation.dart';
 import 'package:smart_restou/services/api_service.dart';
 
 void main() {
@@ -155,6 +156,103 @@ void main() {
           date: DateTime(2026, 11, 23),
         ),
       );
+    },
+  );
+
+  test(
+    'menu list falls back to the last saved response while offline',
+    () async {
+      var online = true;
+      final service = ApiService(
+        client: MockClient((request) async {
+          if (!online) {
+            throw http.ClientException('offline', request.url);
+          }
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'menu-1',
+                'nom': 'Riz aux légumes',
+                'description': 'Plat du jour',
+                'regime': 'Vegan',
+                'type': 'Menu semaine',
+                'date': '2026-11-23',
+                'disponible': true,
+                'image': null,
+              },
+            ]),
+            200,
+          );
+        }),
+      );
+
+      expect((await service.getMenus()).single.id, 'menu-1');
+      expect(service.isShowingCachedMenus, isFalse);
+
+      online = false;
+      expect((await service.getMenus()).single.id, 'menu-1');
+      expect(service.isShowingCachedMenus, isTrue);
+    },
+  );
+
+  test(
+    'reservations are sent to the API and cached per signed-in user',
+    () async {
+      var requestCount = 0;
+      var online = true;
+      final service = ApiService(
+        client: MockClient((request) async {
+          requestCount++;
+          if (!online) {
+            throw http.ClientException('offline', request.url);
+          }
+          if (requestCount == 1) {
+            return http.Response(
+              jsonEncode({
+                'id': 'student-1',
+                'nom': 'Étudiant',
+                'email': 'student@example.com',
+                'role': 'etudiant',
+                'accessToken': 'student-token',
+              }),
+              200,
+            );
+          }
+          if (request.method == 'GET') {
+            expect(request.url.path, endsWith('/reservations'));
+            expect(request.headers['authorization'], 'Bearer student-token');
+            return http.Response('[]', 200);
+          }
+          expect(request.method, 'POST');
+          expect(request.url.path, endsWith('/reservations'));
+          expect(request.headers['authorization'], 'Bearer student-token');
+          expect(jsonDecode(request.body), {
+            'dateTime': '2026-11-30T18:00:00.000Z',
+            'guestCount': 2,
+            'restaurantName': 'Resto U Central',
+          });
+          return http.Response(
+            jsonEncode({
+              'id': 'reservation-1',
+              'dateTime': '2026-11-30T18:00:00.000Z',
+              'guestCount': 2,
+              'restaurantName': 'Resto U Central',
+            }),
+            201,
+          );
+        }),
+      );
+
+      await service.login('student@example.com', 'secret123');
+      expect(await service.getReservations(), isEmpty);
+      final saved = await service.createReservation(
+        Reservation(dateTime: DateTime.utc(2026, 11, 30, 18), guestCount: 2),
+      );
+
+      expect(saved.id, 'reservation-1');
+      online = false;
+      expect((await service.getReservations()).single.id, 'reservation-1');
+      expect(service.isShowingCachedReservations, isTrue);
     },
   );
 }

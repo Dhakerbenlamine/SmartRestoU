@@ -230,6 +230,21 @@ class _AdminMenusScreenState extends State<AdminMenusScreen> {
             color: const Color(0xFF8992B3),
           ),
         ),
+        if (widget.api.isShowingCachedMenus) ...[
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Hors connexion : menus enregistrés affichés.',
+              style: TextStyle(color: theme.colorScheme.onSecondaryContainer),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         _AddMenuCard(
           formKey: _formKey,

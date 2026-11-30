@@ -5,6 +5,36 @@ permettra aux étudiants de consulter les menus, réserver un repas et suivre
 leurs réservations. Un espace d'administration est prévu pour la gestion des
 menus et des statistiques.
 
+## Persistance des données
+
+Neon/PostgreSQL est la source de données principale :
+
+- `app_users` conserve les comptes créés à l'inscription ;
+- `menus` conserve les menus créés ou supprimés par l'administration ;
+- `reservations` conserve la date, le nombre de convives et le restaurant,
+  associés au compte étudiant authentifié.
+
+L'application garde également une copie locale des menus et des réservations
+pour les consulter hors connexion. Les créations et modifications nécessitent
+une connexion au serveur et sont écrites dans Neon. Le jeton de session « Se
+souvenir de moi » reste local à l'appareil.
+
+Après avoir configuré `server/.env` avec l'URL de connexion Neon, appliquer le
+schéma et démarrer l'API depuis le dossier `server` :
+
+```powershell
+npm install
+npm run db:migrate
+npm run dev
+```
+
+Puis, depuis la racine du projet, lancer l'application Flutter :
+
+```powershell
+flutter pub get
+flutter run
+```
+
 
 ##Jalon 1
 

@@ -1,3 +1,4 @@
+import 'package:smart_restou/models/admin_statistics.dart';
 import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/menu_item.dart';
 import 'package:smart_restou/models/reservation.dart';
@@ -15,4 +16,5 @@ abstract interface class SmartRestoApi {
   Future<void> deleteMenu(String id);
   Future<List<Reservation>> getReservations();
   Future<Reservation> createReservation(Reservation reservation);
+  Future<AdminStatistics> getAdminStatistics();
 }

@@ -19,6 +19,9 @@ pour les consulter hors connexion. Les créations et modifications nécessitent
 une connexion au serveur et sont écrites dans Neon. Le jeton de session « Se
 souvenir de moi » reste local à l'appareil.
 
+L'espace administrateur affiche aussi les statistiques en direct de Neon :
+comptes utilisateurs, menus disponibles et réservations par statut.
+
 Après avoir configuré `server/.env` avec l'URL de connexion Neon, appliquer le
 schéma et démarrer l'API depuis le dossier `server` :
 

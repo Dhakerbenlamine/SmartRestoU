@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smart_restou/models/admin_statistics.dart';
 import 'package:smart_restou/models/menu_item.dart';
 import 'package:smart_restou/models/reservation.dart';
 import 'package:smart_restou/services/api_service.dart';
@@ -255,4 +256,48 @@ void main() {
       expect(service.isShowingCachedReservations, isTrue);
     },
   );
+
+  test('admin statistics are fetched with the authenticated session', () async {
+    var requestCount = 0;
+    final service = ApiService(
+      client: MockClient((request) async {
+        requestCount++;
+        if (requestCount == 1) {
+          return http.Response(
+            jsonEncode({
+              'id': 'admin-1',
+              'nom': 'Admin',
+              'email': 'admin@example.com',
+              'role': 'admin',
+              'accessToken': 'admin-token',
+            }),
+            200,
+          );
+        }
+        expect(request.method, 'GET');
+        expect(request.url.path, endsWith('/admin/statistics'));
+        expect(request.headers['authorization'], 'Bearer admin-token');
+        return http.Response(
+          jsonEncode({
+            'totalUsers': 4,
+            'totalMenus': 8,
+            'availableMenus': 6,
+            'totalReservations': 5,
+            'confirmedReservations': 3,
+            'completedReservations': 1,
+            'cancelledReservations': 1,
+          }),
+          200,
+        );
+      }),
+    );
+
+    await service.login('admin@example.com', 'secret123');
+    final statistics = await service.getAdminStatistics();
+
+    expect(statistics, isA<AdminStatistics>());
+    expect(statistics.totalUsers, 4);
+    expect(statistics.availableMenus, 6);
+    expect(statistics.confirmedReservations, 3);
+  });
 }

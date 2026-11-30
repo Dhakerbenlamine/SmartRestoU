@@ -5,38 +5,21 @@ permettra aux étudiants de consulter les menus, réserver un repas et suivre
 leurs réservations. Un espace d'administration est prévu pour la gestion des
 menus et des statistiques.
 
-## Persistance des données
+## Fonctionnalités
 
-Neon/PostgreSQL est la source de données principale :
+### Étudiant
+- Créer un compte et se connecter.
+- Consulter les menus et les filtrer par type ou régime alimentaire.
+- Effectuer et consulter des réservations.
+- Consulter les menus et réservations précédemment chargés lorsque l’application est hors connexion.
 
-- `app_users` conserve les comptes créés à l'inscription ;
-- `menus` conserve les menus créés ou supprimés par l'administration ;
-- `reservations` conserve la date, le nombre de convives et le restaurant,
-  associés au compte étudiant authentifié.
+### Administrateur
+- Ajouter et supprimer des menus.
+- Consulter les statistiques des comptes, des menus et des réservations.
+- Voir le nombre de réservations confirmées, terminées et annulées.
 
-L'application garde également une copie locale des menus et des réservations
-pour les consulter hors connexion. Les créations et modifications nécessitent
-une connexion au serveur et sont écrites dans Neon. Le jeton de session « Se
-souvenir de moi » reste local à l'appareil.
+Les statistiques sont chargées depuis l’API. La consultation hors connexion utilise les données déjà enregistrées localement ; créer une réservation nécessite une connexion.
 
-L'espace administrateur affiche aussi les statistiques en direct de Neon :
-comptes utilisateurs, menus disponibles et réservations par statut.
-
-Après avoir configuré `server/.env` avec l'URL de connexion Neon, appliquer le
-schéma et démarrer l'API depuis le dossier `server` :
-
-```powershell
-npm install
-npm run db:migrate
-npm run dev
-```
-
-Puis, depuis la racine du projet, lancer l'application Flutter :
-
-```powershell
-flutter pub get
-flutter run
-```
 
 
 ##Jalon 1
@@ -123,4 +106,91 @@ Mohamed Rayen Cherni : préparation du serveur et schéma de base de données , 
 
 # Journal IA
 Dhaker ben lamine : https://claude.ai/share/c1209763-694f-4c43-aac3-a94fd22ed23f
+
+
+
+
+
+
+
+Application Finale :
+
+
+
+## Architecture et API
+
+- Application mobile : Flutter et Dart.
+- Serveur : Node.js et Express.
+- Base de données : PostgreSQL hébergée sur Neon.
+- L’API échange des données au format JSON et utilise des jetons pour l’authentification.
+
+Principales routes :
+- `POST /auth/signup` et `POST /auth/login` : inscription et connexion.
+- `GET /menus` : consultation des menus.
+- `POST /menus` et `DELETE /menus/:id` : gestion des menus par l’administrateur.
+- `GET /reservations` et `POST /reservations` : consultation et création des réservations.
+- `GET /admin/statistics` : statistiques réservées à l’administrateur.
+
+
+## Installation et lancement
+
+### Serveur
+
+Node.js 20 ou plus récent est nécessaire. Créer `server/.env` à partir de `server/.env.example`, puis renseigner `DATABASE_URL` et `JWT_SECRET`. Ne jamais publier ce fichier ni ses valeurs.
+
+Depuis le dossier `server` :
+
+```bash
+npm install
+npm run db:migrate
+npm run dev
+
+
+## Répartition du travail 
+
+Mohamed Rayen Cherni : structure du projet, filtres et détails des menus, menus de démonstration, préparation du serveur et routes d’authentification et des menus.
+Dhaker Ben Lamine : écran de réservation, tableau de bord, historique, intégration de l’API dans Flutter et navigation selon le rôle.
+
+
+# Capture
+
+
+<img width="702" height="1600" alt="WhatsApp Image 2026-11-30 at 10 47 45 PM (1)" src="https://github.com/user-attachments/assets/06b1b554-039a-4b85-8516-05004d7835ef" />
+
+
+<img width="702" height="1600" alt="WhatsApp Image 2026-11-30 at 10 47 45 PM (2)" src="https://github.com/user-attachments/assets/4c00fd0c-448e-4982-b83c-c6e15dd34156" />
+
+
+<img width="720" height="1640" alt="WhatsApp Image 2026-11-30 at 10 47 45 PM" src="https://github.com/user-attachments/assets/6f55b2a8-beda-4c99-81f5-647c9c6a956b" />
+
+
+<img width="702" height="1600" alt="WhatsApp Image 2026-11-30 at 10 47 46 PM" src="https://github.com/user-attachments/assets/9b7110d7-f48b-4b23-9aa5-3b6e31ce4ad1" />
+
+
+<img width="702" height="1600" alt="WhatsApp Image 2026-11-30 at 10 47 46 PM (1)" src="https://github.com/user-attachments/assets/3bd42e75-18b6-421e-8339-3482346eded8" />
+
+
+<img width="720" height="1640" alt="WhatsApp Image 2026-11-30 at 10 47 46 PM (2)" src="https://github.com/user-attachments/assets/65b866cb-455e-41b1-8b4d-0c70a495246a" />
+
+
+<img width="720" height="1640" alt="WhatsApp Image 2026-11-30 at 10 47 46 PM (3)" src="https://github.com/user-attachments/assets/2485ed00-b4de-4dea-b31a-c03ae793eef8" />
+
+
+<img width="720" height="1640" alt="WhatsApp Image 2026-11-30 at 10 47 46 PM (4)" src="https://github.com/user-attachments/assets/2ed97e93-9d2b-4c04-913f-5422ff79a498" />
+
+
+<img width="720" height="1640" alt="WhatsApp Image 2026-11-30 at 10 47 46 PM (5)" src="https://github.com/user-attachments/assets/8077f2c4-b064-406f-9884-1df85f62ef41" />
+
+
+<img width="720" height="1640" alt="WhatsApp Image 2026-11-30 at 10 47 47 PM" src="https://github.com/user-attachments/assets/3359811a-ad0a-4136-97a1-ea63fb4cb4ba" />
+
+
+<img width="702" height="1600" alt="WhatsApp Image 2026-11-30 at 10 47 45 PM (3)" src="https://github.com/user-attachments/assets/d5778367-e856-44e5-9aaa-676036b53045" />
+
+
+
+
+# Journal AI
+Dhaker ben lamine : https://claude.ai/share/2c9346f8-a190-4fdc-a224-d569a97a4eab
+Mohamed Rayen cherni : https://claude.ai/share/afdc3975-ff35-48b2-98be-39764e4efb21
 

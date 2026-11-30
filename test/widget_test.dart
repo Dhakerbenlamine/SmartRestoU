@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_restou/app.dart';
 import 'package:smart_restou/data/menu_items.dart';
+import 'package:smart_restou/models/admin_statistics.dart';
 import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/menu_item.dart';
 import 'package:smart_restou/models/reservation.dart';
@@ -83,6 +84,27 @@ void main() {
 
     expect(find.text('Plat test'), findsOneWidget);
     expect(api.menus, hasLength(1));
+  });
+
+  testWidgets('admin statistics are loaded from the API', (tester) async {
+    final api = _FakeApi(
+      restoredUser: const AppUser(
+        id: 'admin-1',
+        name: 'Admin',
+        email: 'admin@test.fr',
+        role: 'admin',
+      ),
+    );
+    await tester.pumpWidget(SmartRestoApp(api: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav-statistics')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Statistiques'), findsNWidgets(2));
+    expect(find.text('Comptes utilisateurs'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('Menus disponibles'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
   });
 
   testWidgets('menu filters and reservation navigation work', (tester) async {
@@ -356,4 +378,15 @@ class _FakeApi implements SmartRestoApi {
     reservations.add(savedReservation);
     return savedReservation;
   }
+
+  @override
+  Future<AdminStatistics> getAdminStatistics() async => const AdminStatistics(
+    totalUsers: 4,
+    totalMenus: 8,
+    availableMenus: 6,
+    totalReservations: 5,
+    confirmedReservations: 3,
+    completedReservations: 1,
+    cancelledReservations: 1,
+  );
 }

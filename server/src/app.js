@@ -148,6 +148,27 @@ function createApp({ pool, jwtSecret, corsOrigins = [] }) {
     return next();
   }
 
+  app.get('/admin/statistics', requireUser, requireAdmin, async (_request, response, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM app_users) AS "totalUsers",
+           (SELECT COUNT(*)::int FROM menus) AS "totalMenus",
+           (SELECT COUNT(*)::int FROM menus WHERE disponible) AS "availableMenus",
+           (SELECT COUNT(*)::int FROM reservations) AS "totalReservations",
+           (SELECT COUNT(*)::int FROM reservations WHERE statut = 'confirmee')
+             AS "confirmedReservations",
+           (SELECT COUNT(*)::int FROM reservations WHERE statut = 'terminee')
+             AS "completedReservations",
+           (SELECT COUNT(*)::int FROM reservations WHERE statut = 'annulee')
+             AS "cancelledReservations"`,
+      );
+      return response.json(result.rows[0]);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
   app.get('/utilisateurs/:id', requireUser, (request, response) => {
     if (request.user.id !== request.params.id) {
       return response.status(403).json({ error: 'Accès refusé.' });

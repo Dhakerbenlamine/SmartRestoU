@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/reservation.dart';
 import 'package:smart_restou/screens/admin_menus_screen.dart';
+import 'package:smart_restou/screens/admin_statistics_screen.dart';
 import 'package:smart_restou/screens/connexion_screen.dart';
 import 'package:smart_restou/screens/dashboard_screen.dart';
 import 'package:smart_restou/screens/history_screen.dart';
 import 'package:smart_restou/screens/home_screen.dart';
-import 'package:smart_restou/screens/placeholder_screen.dart';
 import 'package:smart_restou/screens/reservation_screen.dart';
 import 'package:smart_restou/services/api_service.dart';
 import 'package:smart_restou/services/smart_resto_api.dart';
@@ -165,10 +165,10 @@ class _AppShellState extends State<AppShell> {
           api: widget.api,
           onLogout: widget.onLogout,
         ),
-        _ => const PlaceholderScreen(
-          title: 'Statistiques',
-          message: 'Les statistiques de l’établissement apparaîtront ici.',
-          icon: Icons.insights_outlined,
+        _ => AdminStatisticsScreen(
+          user: widget.user,
+          api: widget.api,
+          onLogout: widget.onLogout,
         ),
       };
     }

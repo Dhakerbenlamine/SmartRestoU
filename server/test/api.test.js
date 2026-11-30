@@ -38,6 +38,26 @@ function makePool(users = [], menus = [], reservations = []) {
         const { id, nom, email, role } = user;
         return { rows: [{ id, nom, email, role }], rowCount: 1 };
       }
+      if (sql.includes('AS "totalUsers"')) {
+        return {
+          rows: [{
+            totalUsers: this.users.length,
+            totalMenus: this.menus.length,
+            availableMenus: this.menus.filter((menu) => menu.disponible).length,
+            totalReservations: this.reservations.length,
+            confirmedReservations: this.reservations.filter(
+              (reservation) => reservation.statut === 'confirmee',
+            ).length,
+            completedReservations: this.reservations.filter(
+              (reservation) => reservation.statut === 'terminee',
+            ).length,
+            cancelledReservations: this.reservations.filter(
+              (reservation) => reservation.statut === 'annulee',
+            ).length,
+          }],
+          rowCount: 1,
+        };
+      }
       if (sql.includes('FROM utilisateurs') && sql.includes('LOWER(email)')) {
         const user = this.legacyUsers.find(
           (item) => item.email.toLowerCase() === values[0].toLowerCase(),
@@ -82,6 +102,7 @@ function makePool(users = [], menus = [], reservations = []) {
           date: values[3],
           heure: values[4],
           personnes: values[5],
+          statut: 'confirmee',
           app_user_id: values[6],
           restaurant_name: 'Resto U Central',
         };
@@ -218,6 +239,57 @@ test('admin menu writes require a valid admin token', async () => {
     .send(menu);
   assert.equal(created.status, 201);
   assert.equal(created.body.id, 'menu-1');
+});
+
+test('admin statistics are available only to admins', async () => {
+  const passwordHash = await bcrypt.hash('secret123', 4);
+  const { app } = await makeApp(
+    [
+      {
+        id: 'student-1',
+        nom: 'Étudiant',
+        email: 'student@example.com',
+        role: 'etudiant',
+        password_hash: passwordHash,
+      },
+      {
+        id: 'admin-1',
+        nom: 'Admin',
+        email: 'admin@example.com',
+        role: 'admin',
+        password_hash: passwordHash,
+      },
+    ],
+    [{ id: 'menu-1', disponible: true }, { id: 'menu-2', disponible: false }],
+    [
+      { id: 'reservation-1', statut: 'confirmee' },
+      { id: 'reservation-2', statut: 'terminee' },
+    ],
+  );
+  const tokenFor = (id) => jwt.sign({ sub: id }, jwtSecret, {
+    expiresIn: '1h',
+    issuer: 'smart-restou-api',
+    audience: 'smart-restou-app',
+  });
+
+  const studentResponse = await request(app)
+    .get('/admin/statistics')
+    .set('Authorization', `Bearer ${tokenFor('student-1')}`);
+  assert.equal(studentResponse.status, 403);
+
+  const adminResponse = await request(app)
+    .get('/admin/statistics')
+    .set('Authorization', `Bearer ${tokenFor('admin-1')}`);
+  assert.equal(adminResponse.status, 200);
+  assert.deepEqual(adminResponse.body, {
+    totalUsers: 2,
+    totalMenus: 2,
+    availableMenus: 1,
+    totalReservations: 2,
+    confirmedReservations: 1,
+    completedReservations: 1,
+    cancelledReservations: 0,
+  });
 });
 
 test('reservations are stored and only returned to their owner', async () => {

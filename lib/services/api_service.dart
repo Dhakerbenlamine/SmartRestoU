@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smart_restou/models/admin_statistics.dart';
 import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/menu_item.dart';
 import 'package:smart_restou/models/reservation.dart';
@@ -334,5 +335,14 @@ class ApiService implements SmartRestoApi {
           return Reservation.fromJson(item);
         })
         .toList(growable: false);
+  }
+
+  @override
+  Future<AdminStatistics> getAdminStatistics() async {
+    final response = await _get('/admin/statistics');
+    if (response.statusCode != 200) {
+      throw _responseError('Chargement des statistiques impossible', response);
+    }
+    return AdminStatistics.fromJson(_decodeObject(response));
   }
 }

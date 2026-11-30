@@ -109,11 +109,7 @@ Dhaker ben lamine : https://claude.ai/share/c1209763-694f-4c43-aac3-a94fd22ed23f
 
 
 
-
-
-
-
-Application Finale :
+pplication Finale :
 
 
 
@@ -134,13 +130,12 @@ Principales routes :
 
 ## Installation et lancement
 
-### Serveur
+## Serveur
 
 Node.js 20 ou plus récent est nécessaire. Créer `server/.env` à partir de `server/.env.example`, puis renseigner `DATABASE_URL` et `JWT_SECRET`. Ne jamais publier ce fichier ni ses valeurs.
 
 Depuis le dossier `server` :
 
-```bash
 npm install
 npm run db:migrate
 npm run dev
@@ -149,6 +144,7 @@ npm run dev
 ## Répartition du travail 
 
 Mohamed Rayen Cherni : structure du projet, filtres et détails des menus, menus de démonstration, préparation du serveur et routes d’authentification et des menus.
+
 Dhaker Ben Lamine : écran de réservation, tableau de bord, historique, intégration de l’API dans Flutter et navigation selon le rôle.
 
 
@@ -193,4 +189,8 @@ Dhaker Ben Lamine : écran de réservation, tableau de bord, historique, intégr
 # Journal AI
 Dhaker ben lamine : https://claude.ai/share/2c9346f8-a190-4fdc-a224-d569a97a4eab
 Mohamed Rayen cherni : https://claude.ai/share/afdc3975-ff35-48b2-98be-39764e4efb21
+
+
+
+
 

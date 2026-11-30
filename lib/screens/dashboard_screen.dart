@@ -8,12 +8,20 @@ class DashboardScreen extends StatelessWidget {
     this.onHistory,
     this.onLogout,
     this.reservations = const [],
+    this.isLoadingReservations = false,
+    this.reservationsLoadError,
+    this.onRetryReservations,
+    this.isShowingCachedReservations = false,
   });
 
   final VoidCallback onReserve;
   final VoidCallback? onHistory;
   final VoidCallback? onLogout;
   final List<Reservation> reservations;
+  final bool isLoadingReservations;
+  final String? reservationsLoadError;
+  final VoidCallback? onRetryReservations;
+  final bool isShowingCachedReservations;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +79,15 @@ class DashboardScreen extends StatelessWidget {
             color: const Color(0xFF8992B3),
           ),
         ),
+        if (isShowingCachedReservations)
+          const _ReservationStatusBanner(
+            message: 'Hors connexion : réservations enregistrées affichées.',
+          ),
+        if (reservationsLoadError != null)
+          _ReservationErrorBanner(
+            message: reservationsLoadError!,
+            onRetry: onRetryReservations,
+          ),
         const SizedBox(height: 20),
         SizedBox(
           height: 60,
@@ -86,7 +103,14 @@ class DashboardScreen extends StatelessWidget {
           title: 'Mes notifications',
           icon: Icons.notifications_none_outlined,
           trailing: _CountBadge(color: primary, count: reservations.length),
-          child: reservations.isEmpty
+          child: isLoadingReservations && reservations.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              : reservations.isEmpty
               ? const _EmptySectionMessage(
                   icon: Icons.notifications_off_outlined,
                   message: 'Aucune notification pour le moment.',
@@ -106,7 +130,14 @@ class DashboardScreen extends StatelessWidget {
             onPressed: onHistory,
             child: const Text('Voir tout'),
           ),
-          child: reservations.isEmpty
+          child: isLoadingReservations && reservations.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              : reservations.isEmpty
               ? const _EmptySectionMessage(
                   icon: Icons.event_busy_outlined,
                   message: 'Aucune réservation enregistrée.',
@@ -121,6 +152,44 @@ class DashboardScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ReservationStatusBanner extends StatelessWidget {
+  const _ReservationStatusBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Text(
+      message,
+      style: TextStyle(color: Theme.of(context).colorScheme.primary),
+    ),
+  );
+}
+
+class _ReservationErrorBanner extends StatelessWidget {
+  const _ReservationErrorBanner({required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          message,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+        if (onRetry != null)
+          TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+      ],
+    ),
+  );
 }
 
 class _NotificationRow extends StatelessWidget {

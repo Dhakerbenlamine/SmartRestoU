@@ -123,6 +123,10 @@ class _HomeScreenState extends State<HomeScreen> {
           style: Theme.of(context).textTheme.bodyLarge
               ?.copyWith(color: const Color(0xFF8992B3)),
         ),
+        if (widget.api?.isShowingCachedMenus ?? false) ...[
+          const SizedBox(height: 12),
+          const _OfflineMenuBanner(),
+        ],
         const SizedBox(height: 20),
         Row(
           children: [
@@ -191,6 +195,35 @@ class _MenuLoadError extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _OfflineMenuBanner extends StatelessWidget {
+  const _OfflineMenuBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.wifi_off, color: colorScheme.onSecondaryContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Hors connexion : menus enregistrés affichés.',
+              style: TextStyle(color: colorScheme.onSecondaryContainer),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BrandHeader extends StatelessWidget {

@@ -6,10 +6,18 @@ class HistoryScreen extends StatelessWidget {
     super.key,
     required this.onDashboard,
     this.reservations = const [],
+    this.isLoadingReservations = false,
+    this.reservationsLoadError,
+    this.onRetryReservations,
+    this.isShowingCachedReservations = false,
   });
 
   final VoidCallback onDashboard;
   final List<Reservation> reservations;
+  final bool isLoadingReservations;
+  final String? reservationsLoadError;
+  final VoidCallback? onRetryReservations;
+  final bool isShowingCachedReservations;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +58,31 @@ class HistoryScreen extends StatelessWidget {
             color: const Color(0xFF8992B3),
           ),
         ),
+        if (isShowingCachedReservations)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Text(
+              'Hors connexion : réservations enregistrées affichées.',
+            ),
+          ),
+        if (reservationsLoadError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reservationsLoadError!,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                if (onRetryReservations != null)
+                  TextButton(
+                    onPressed: onRetryReservations,
+                    child: const Text('Réessayer'),
+                  ),
+              ],
+            ),
+          ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -65,7 +98,14 @@ class HistoryScreen extends StatelessWidget {
           icon: Icons.calendar_month_outlined,
           count: reservations.length,
           iconColor: primary,
-          child: reservations.isEmpty
+          child: isLoadingReservations && reservations.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              : reservations.isEmpty
               ? const _HistoryEmptyState(
                   icon: Icons.event_busy_outlined,
                   message: 'Aucune réservation enregistrée.',

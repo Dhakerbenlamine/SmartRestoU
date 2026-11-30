@@ -1,7 +1,10 @@
 import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/menu_item.dart';
+import 'package:smart_restou/models/reservation.dart';
 
 abstract interface class SmartRestoApi {
+  bool get isShowingCachedMenus;
+  bool get isShowingCachedReservations;
   Future<AppUser?> restoreSession();
   Future<AppUser?> login(String email, String password);
   Future<void> signup(String name, String email, String password);
@@ -10,4 +13,6 @@ abstract interface class SmartRestoApi {
   Future<List<MenuItem>> getMenus();
   Future<void> createMenu(MenuItem menu);
   Future<void> deleteMenu(String id);
+  Future<List<Reservation>> getReservations();
+  Future<Reservation> createReservation(Reservation reservation);
 }

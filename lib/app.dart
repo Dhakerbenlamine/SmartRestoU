@@ -117,6 +117,45 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
   final List<Reservation> _reservations = [];
+  bool _isLoadingReservations = false;
+  String? _reservationLoadError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.user.isAdmin) {
+      _isLoadingReservations = true;
+      _loadReservations();
+    }
+  }
+
+  Future<void> _loadReservations() async {
+    setState(() {
+      _isLoadingReservations = true;
+      _reservationLoadError = null;
+    });
+    try {
+      final reservations = await widget.api.getReservations();
+      if (mounted) {
+        setState(() {
+          _reservations
+            ..clear()
+            ..addAll(reservations);
+        });
+      }
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _reservationLoadError = error.message);
+    } on FormatException catch (error) {
+      if (mounted) {
+        setState(
+          () => _reservationLoadError =
+              'Réponse serveur invalide : ${error.message}',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingReservations = false);
+    }
+  }
 
   Widget get _currentPage {
     if (widget.user.isAdmin) {
@@ -140,10 +179,12 @@ class _AppShellState extends State<AppShell> {
         onReserve: () => setState(() => _selectedIndex = 1),
       ),
       1 => ReservationScreen(
+        api: widget.api,
         onCancel: () => setState(() => _selectedIndex = 0),
         onReservationConfirmed: (reservation) {
           setState(() {
             _reservations.add(reservation);
+            _reservationLoadError = null;
             _selectedIndex = 2;
           });
         },
@@ -153,10 +194,18 @@ class _AppShellState extends State<AppShell> {
         onHistory: () => setState(() => _selectedIndex = 3),
         onLogout: widget.onLogout,
         reservations: List.unmodifiable(_reservations),
+        isLoadingReservations: _isLoadingReservations,
+        reservationsLoadError: _reservationLoadError,
+        onRetryReservations: _loadReservations,
+        isShowingCachedReservations: widget.api.isShowingCachedReservations,
       ),
       _ => HistoryScreen(
         onDashboard: () => setState(() => _selectedIndex = 2),
         reservations: List.unmodifiable(_reservations),
+        isLoadingReservations: _isLoadingReservations,
+        reservationsLoadError: _reservationLoadError,
+        onRetryReservations: _loadReservations,
+        isShowingCachedReservations: widget.api.isShowingCachedReservations,
       ),
     };
   }

@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:smart_restou/models/reservation.dart';
+import 'package:smart_restou/services/api_service.dart';
+import 'package:smart_restou/services/smart_resto_api.dart';
 
 class ReservationScreen extends StatefulWidget {
   const ReservationScreen({
     super.key,
+    required this.api,
     required this.onCancel,
     required this.onReservationConfirmed,
   });
 
+  final SmartRestoApi api;
   final VoidCallback onCancel;
   final ValueChanged<Reservation> onReservationConfirmed;
 
@@ -19,6 +23,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   int _guestCount = 1;
+  bool _isSubmitting = false;
 
   Future<void> _selectDateAndTime() async {
     final now = DateTime.now();
@@ -43,6 +48,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
   }
 
   Future<void> _confirmReservation() async {
+    if (_isSubmitting) return;
     if (_selectedDate == null || _selectedTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -95,8 +101,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
             Text('${_formatDate(date)} à ${time.format(context)}'),
             const SizedBox(height: 16),
             const Text(
-              'Cette réservation sera enregistrée sur cet appareil. '
-              'Aucun ticket QR ni e-mail ne sera envoyé en mode démonstration.',
+              'Votre réservation sera enregistrée dans votre compte. '
+              'Aucun ticket QR ni e-mail ne sera envoyé.',
             ),
           ],
         ),
@@ -113,8 +119,27 @@ class _ReservationScreenState extends State<ReservationScreen> {
         ],
       ),
     );
-    if (confirmed == true && mounted) {
-      widget.onReservationConfirmed(reservation);
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      final savedReservation = await widget.api.createReservation(reservation);
+      if (mounted) widget.onReservationConfirmed(savedReservation);
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Réponse serveur invalide : ${error.message}'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -227,8 +252,15 @@ class _ReservationScreenState extends State<ReservationScreen> {
         SizedBox(
           height: 60,
           child: FilledButton(
-            onPressed: _confirmReservation,
-            child: const Text('Confirmer la Réservation'),
+            key: const Key('reservation-submit'),
+            onPressed: _isSubmitting ? null : _confirmReservation,
+            child: _isSubmitting
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Confirmer la Réservation'),
           ),
         ),
         const SizedBox(height: 12),
@@ -335,9 +367,8 @@ class _TicketNotice extends StatelessWidget {
           const SizedBox(width: 12),
           const Expanded(
             child: Text(
-              'Un ticket numérique sécurisé contenant un QR Code unique sera '
-              'généré après confirmation. Une notification de confirmation '
-              'sera également transmise par e-mail.',
+              'La réservation confirmée sera sauvegardée dans votre compte '
+              'pour que vous puissiez la retrouver dans votre historique.',
             ),
           ),
         ],

@@ -4,6 +4,7 @@ import 'package:smart_restou/app.dart';
 import 'package:smart_restou/data/menu_items.dart';
 import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/menu_item.dart';
+import 'package:smart_restou/models/reservation.dart';
 import 'package:smart_restou/services/smart_resto_api.dart';
 
 void main() {
@@ -97,8 +98,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Réserver une Table'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Confirmer la Réservation'), 200);
-    await tester.tap(find.text('Confirmer la Réservation'));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('reservation-submit')),
+      200,
+    );
+    await tester.drag(find.byType(ListView).last, const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('reservation-submit')));
+    await tester.tap(find.byKey(const Key('reservation-submit')));
     await tester.pumpAndSettle();
     expect(
       find.text('Choisissez une date et une heure pour continuer.'),
@@ -186,8 +193,14 @@ void main() {
     await tester.tap(find.text('2').last);
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Confirmer la Réservation'), 200);
-    await tester.tap(find.text('Confirmer la Réservation'));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('reservation-submit')),
+      200,
+    );
+    await tester.drag(find.byType(ListView).last, const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('reservation-submit')));
+    await tester.tap(find.byKey(const Key('reservation-submit')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-reservation')));
     await tester.pumpAndSettle();
@@ -252,7 +265,14 @@ class _FakeApi implements SmartRestoApi {
 
   final AppUser? restoredUser;
   final List<MenuItem> menus;
+  final List<Reservation> reservations = [];
   String? rememberedUserId;
+
+  @override
+  bool get isShowingCachedMenus => false;
+
+  @override
+  bool get isShowingCachedReservations => false;
 
   @override
   Future<AppUser?> restoreSession() async => restoredUser;
@@ -296,5 +316,21 @@ class _FakeApi implements SmartRestoApi {
   @override
   Future<void> deleteMenu(String id) async {
     menus.removeWhere((menu) => menu.id == id);
+  }
+
+  @override
+  Future<List<Reservation>> getReservations() async =>
+      List.unmodifiable(reservations);
+
+  @override
+  Future<Reservation> createReservation(Reservation reservation) async {
+    final savedReservation = Reservation(
+      id: 'reservation-${reservations.length + 1}',
+      dateTime: reservation.dateTime,
+      guestCount: reservation.guestCount,
+      restaurantName: reservation.restaurantName,
+    );
+    reservations.add(savedReservation);
+    return savedReservation;
   }
 }

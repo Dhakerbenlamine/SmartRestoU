@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/menu_item.dart';
+import 'package:smart_restou/models/reservation.dart';
 import 'package:smart_restou/services/api_config.dart';
 import 'package:smart_restou/services/smart_resto_api.dart';
 
@@ -22,9 +23,28 @@ class ApiService implements SmartRestoApi {
 
   static const _storedUserIdKey = 'smart_restou_user_id';
   static const _storedAccessTokenKey = 'smart_restou_access_token';
+  static const _menusCacheKey = 'smart_restou_menus_cache_v1';
+  static const _reservationsCacheKey = 'smart_restou_reservations_cache_v1';
   static const _requestTimeout = Duration(seconds: 20);
   final http.Client _client;
   String? _accessToken;
+  String? _userId;
+  bool _isShowingCachedMenus = false;
+  bool _isShowingCachedReservations = false;
+
+  @override
+  bool get isShowingCachedMenus => _isShowingCachedMenus;
+
+  @override
+  bool get isShowingCachedReservations => _isShowingCachedReservations;
+
+  String get _userReservationsCacheKey {
+    final userId = _userId;
+    if (userId == null) {
+      throw const ApiException('Connectez-vous pour accéder aux réservations.');
+    }
+    return '${_reservationsCacheKey}_$userId';
+  }
 
   Uri _uri(String path) {
     final base = ApiConfig.baseUrl.endsWith('/')
@@ -110,6 +130,7 @@ class ApiService implements SmartRestoApi {
       );
     }
     _accessToken = user.accessToken;
+    _userId = user.id;
     return user;
   }
 
@@ -133,18 +154,24 @@ class ApiService implements SmartRestoApi {
   Future<AppUser?> restoreSession() async {
     final preferences = await SharedPreferences.getInstance();
     final userId = preferences.getString(_storedUserIdKey);
-    if (userId == null || userId.isEmpty) return null;
+    if (userId == null || userId.isEmpty) {
+      _userId = null;
+      return null;
+    }
     final accessToken = preferences.getString(_storedAccessTokenKey);
     if (accessToken == null || accessToken.isEmpty) {
       await rememberUser(null);
+      _userId = null;
       return null;
     }
     _accessToken = accessToken;
+    _userId = userId;
 
     final response = await _get('/utilisateurs/${Uri.encodeComponent(userId)}');
     if (response.statusCode == 404 || response.statusCode == 401) {
       await rememberUser(null);
       _accessToken = null;
+      _userId = null;
       return null;
     }
     if (response.statusCode != 200) {
@@ -173,16 +200,36 @@ class ApiService implements SmartRestoApi {
   @override
   Future<void> logout() async {
     _accessToken = null;
+    _userId = null;
     await rememberUser(null);
   }
 
   @override
   Future<List<MenuItem>> getMenus() async {
-    final response = await _get('/menus');
-    if (response.statusCode != 200) {
-      throw _responseError('Chargement des menus impossible', response);
+    final preferences = await SharedPreferences.getInstance();
+    late String responseBody;
+    late List<MenuItem> menus;
+    try {
+      final response = await _get('/menus');
+      if (response.statusCode != 200) {
+        throw _responseError('Chargement des menus impossible', response);
+      }
+      responseBody = response.body;
+      menus = _decodeMenus(responseBody);
+    } catch (_) {
+      final cachedJson = preferences.getString(_menusCacheKey);
+      if (cachedJson == null) rethrow;
+      menus = _decodeMenus(cachedJson);
+      _isShowingCachedMenus = true;
+      return menus;
     }
-    final decoded = jsonDecode(response.body);
+    await preferences.setString(_menusCacheKey, responseBody);
+    _isShowingCachedMenus = false;
+    return menus;
+  }
+
+  List<MenuItem> _decodeMenus(String body) {
+    final decoded = jsonDecode(body);
     if (decoded is! List) {
       throw const ApiException('La liste des menus reçue est invalide.');
     }
@@ -215,5 +262,77 @@ class ApiService implements SmartRestoApi {
             : _responseError('Suppression impossible', response).message,
       );
     }
+  }
+
+  @override
+  Future<List<Reservation>> getReservations() async {
+    final preferences = await SharedPreferences.getInstance();
+    final cacheKey = _userReservationsCacheKey;
+    late String responseBody;
+    late List<Reservation> reservations;
+    try {
+      final response = await _get('/reservations');
+      if (response.statusCode != 200) {
+        throw _responseError(
+          'Chargement des réservations impossible',
+          response,
+        );
+      }
+      responseBody = response.body;
+      reservations = _decodeReservations(responseBody);
+    } catch (_) {
+      final cachedJson = preferences.getString(cacheKey);
+      if (cachedJson == null) rethrow;
+      reservations = _decodeReservations(cachedJson);
+      _isShowingCachedReservations = true;
+      return reservations;
+    }
+    await preferences.setString(cacheKey, responseBody);
+    _isShowingCachedReservations = false;
+    return reservations;
+  }
+
+  @override
+  Future<Reservation> createReservation(Reservation reservation) async {
+    final cacheKey = _userReservationsCacheKey;
+    final response = await _post('/reservations', reservation.toJson());
+    if (response.statusCode != 201) {
+      throw _responseError(
+        'Enregistrement de la réservation impossible',
+        response,
+      );
+    }
+
+    final savedReservation = Reservation.fromJson(_decodeObject(response));
+    final preferences = await SharedPreferences.getInstance();
+    final cachedJson = preferences.getString(cacheKey);
+    final cachedReservations = cachedJson == null
+        ? <Reservation>[]
+        : _decodeReservations(cachedJson);
+    final updatedReservations = [
+      savedReservation,
+      ...cachedReservations.where((item) => item.id != savedReservation.id),
+    ];
+    await preferences.setString(
+      cacheKey,
+      jsonEncode(updatedReservations.map((item) => item.toJson()).toList()),
+    );
+    _isShowingCachedReservations = false;
+    return savedReservation;
+  }
+
+  List<Reservation> _decodeReservations(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! List) {
+      throw const ApiException('La liste des réservations reçue est invalide.');
+    }
+    return decoded
+        .map((item) {
+          if (item is! Map<String, dynamic>) {
+            throw const ApiException('Une réservation reçue est invalide.');
+          }
+          return Reservation.fromJson(item);
+        })
+        .toList(growable: false);
   }
 }

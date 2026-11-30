@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const cors = require('cors');
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const { randomBytes } = require('node:crypto');
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const diets = new Set(['Standard', 'Vegan', 'Sans gluten']);
@@ -152,6 +153,108 @@ function createApp({ pool, jwtSecret, corsOrigins = [] }) {
       return response.status(403).json({ error: 'Accès refusé.' });
     }
     return response.json(request.user);
+  });
+
+  app.get('/reservations', requireUser, async (request, response, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT r.id,
+                (r.date::text || 'T' || r.heure || ':00Z') AS "dateTime",
+                r.personnes AS "guestCount",
+                restaurant.nom AS "restaurantName"
+         FROM reservations r
+         JOIN restaurants restaurant ON restaurant.id = r.restaurant_id
+         WHERE r.app_user_id = $1
+         ORDER BY r.date DESC, r.heure DESC`,
+        [request.user.id],
+      );
+      return response.json(result.rows);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.post('/reservations', requireUser, async (request, response, next) => {
+    try {
+      const { dateTime, guestCount, restaurantName } = request.body ?? {};
+      const parsedDateTime =
+        typeof dateTime === 'string' ? Date.parse(dateTime) : Number.NaN;
+      if (
+        !Number.isFinite(parsedDateTime) ||
+        parsedDateTime <= Date.now() ||
+        !Number.isInteger(guestCount) ||
+        guestCount < 1 ||
+        guestCount > 10 ||
+        typeof restaurantName !== 'string' ||
+        restaurantName.trim().length === 0 ||
+        restaurantName.trim().length > 160
+      ) {
+        return response.status(400).json({
+          error: 'Les informations de réservation sont invalides.',
+        });
+      }
+
+      const restaurant = await pool.query(
+        'SELECT id FROM restaurants WHERE nom = $1 LIMIT 1',
+        [restaurantName.trim()],
+      );
+      if (restaurant.rowCount === 0) {
+        return response.status(404).json({ error: 'Restaurant introuvable.' });
+      }
+
+      const legacyUser = await pool.query(
+        'SELECT id FROM utilisateurs WHERE LOWER(email) = LOWER($1) LIMIT 1',
+        [request.user.email],
+      );
+      let legacyUserId = legacyUser.rows[0]?.id;
+      if (!legacyUserId) {
+        const mirroredUser = await pool.query(
+          `INSERT INTO utilisateurs
+             (id, nom, email, mot_de_passe_hash, role)
+           SELECT id::text, nom, email, password_hash, role
+           FROM app_users
+           WHERE id = $1
+           ON CONFLICT (email) DO NOTHING
+           RETURNING id`,
+          [request.user.id],
+        );
+        legacyUserId = mirroredUser.rows[0]?.id;
+      }
+      if (!legacyUserId) {
+        const existingUser = await pool.query(
+          'SELECT id FROM utilisateurs WHERE LOWER(email) = LOWER($1) LIMIT 1',
+          [request.user.email],
+        );
+        legacyUserId = existingUser.rows[0]?.id;
+      }
+      if (!legacyUserId) {
+        throw new Error('Authenticated user could not be linked to reservations.');
+      }
+
+      const utcDateTime = new Date(parsedDateTime).toISOString();
+      const result = await pool.query(
+        `INSERT INTO reservations
+           (code, utilisateur_id, restaurant_id, date, heure, personnes, app_user_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id,
+                   (date::text || 'T' || heure || ':00Z') AS "dateTime",
+                   personnes AS "guestCount",
+                   (SELECT nom FROM restaurants WHERE id = restaurant_id)
+                     AS "restaurantName"`,
+        [
+          `SRU-${randomBytes(4).toString('hex').slice(0, 6).toUpperCase()}`,
+          legacyUserId,
+          restaurant.rows[0].id,
+          utcDateTime.slice(0, 10),
+          utcDateTime.slice(11, 16),
+          guestCount,
+          request.user.id,
+        ],
+      );
+      return response.status(201).json(result.rows[0]);
+    } catch (error) {
+      return next(error);
+    }
   });
 
   app.get('/menus', async (request, response, next) => {

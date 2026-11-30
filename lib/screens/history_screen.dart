@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/reservation.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({
     super.key,
+    required this.user,
     required this.onDashboard,
     this.reservations = const [],
     this.isLoadingReservations = false,
@@ -12,6 +14,7 @@ class HistoryScreen extends StatelessWidget {
     this.isShowingCachedReservations = false,
   });
 
+  final AppUser user;
   final VoidCallback onDashboard;
   final List<Reservation> reservations;
   final bool isLoadingReservations;
@@ -45,7 +48,14 @@ class HistoryScreen extends StatelessWidget {
             CircleAvatar(
               backgroundColor: primary.withValues(alpha: 0.1),
               foregroundColor: primary,
-              child: const Icon(Icons.person_outline),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  user.initials,
+                  maxLines: 1,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
           ],
         ),

@@ -175,10 +175,12 @@ class _AppShellState extends State<AppShell> {
 
     return switch (_selectedIndex) {
       0 => HomeScreen(
+        user: widget.user,
         api: widget.api,
         onReserve: () => setState(() => _selectedIndex = 1),
       ),
       1 => ReservationScreen(
+        user: widget.user,
         api: widget.api,
         onCancel: () => setState(() => _selectedIndex = 0),
         onReservationConfirmed: (reservation) {
@@ -190,6 +192,7 @@ class _AppShellState extends State<AppShell> {
         },
       ),
       2 => DashboardScreen(
+        user: widget.user,
         onReserve: () => setState(() => _selectedIndex = 1),
         onHistory: () => setState(() => _selectedIndex = 3),
         onLogout: widget.onLogout,
@@ -200,6 +203,7 @@ class _AppShellState extends State<AppShell> {
         isShowingCachedReservations: widget.api.isShowingCachedReservations,
       ),
       _ => HistoryScreen(
+        user: widget.user,
         onDashboard: () => setState(() => _selectedIndex = 2),
         reservations: List.unmodifiable(_reservations),
         isLoadingReservations: _isLoadingReservations,

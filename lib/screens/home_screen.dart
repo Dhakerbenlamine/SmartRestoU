@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:smart_restou/data/menu_items.dart';
+import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/menu_item.dart';
 import 'package:smart_restou/services/api_service.dart';
 import 'package:smart_restou/services/smart_resto_api.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.onReserve, this.api});
+  const HomeScreen({super.key, required this.user, this.onReserve, this.api});
 
+  final AppUser user;
   final VoidCallback? onReserve;
   final SmartRestoApi? api;
 
@@ -111,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const _BrandHeader(),
+        _BrandHeader(user: widget.user),
         const SizedBox(height: 28),
         Text(
           'Menus du restaurant',
@@ -227,7 +229,9 @@ class _OfflineMenuBanner extends StatelessWidget {
 }
 
 class _BrandHeader extends StatelessWidget {
-  const _BrandHeader();
+  const _BrandHeader({required this.user});
+
+  final AppUser user;
 
   @override
   Widget build(BuildContext context) {
@@ -241,9 +245,17 @@ class _BrandHeader extends StatelessWidget {
         const SizedBox(width: 12),
         Text('SmartRestoU', style: Theme.of(context).textTheme.titleLarge),
         const Spacer(),
-        const CircleAvatar(
+        CircleAvatar(
           backgroundColor: Color(0xFFE5E7F2),
-          child: Icon(Icons.person_outline, color: Color(0xFF171B3A)),
+          foregroundColor: Theme.of(context).colorScheme.primary,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              user.initials,
+              maxLines: 1,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
         ),
       ],
     );

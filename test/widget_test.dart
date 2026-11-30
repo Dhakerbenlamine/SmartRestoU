@@ -8,6 +8,29 @@ import 'package:smart_restou/models/reservation.dart';
 import 'package:smart_restou/services/smart_resto_api.dart';
 
 void main() {
+  testWidgets('profile avatar shows initials from the full user name', (
+    tester,
+  ) async {
+    const user = AppUser(
+      id: 'student-2',
+      name: 'Rihab Ben Lamine',
+      email: 'rihab@example.com',
+      role: 'etudiant',
+    );
+    await tester.pumpWidget(SmartRestoApp(api: _FakeApi(restoredUser: user)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('RBL'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-history')));
+    await tester.pumpAndSettle();
+    expect(find.text('RBL'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-reservation')));
+    await tester.pumpAndSettle();
+    expect(find.text('RBL'), findsOneWidget);
+  });
+
   testWidgets('authentication is the first screen without a saved session', (
     tester,
   ) async {

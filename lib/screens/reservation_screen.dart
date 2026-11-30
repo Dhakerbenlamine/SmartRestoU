@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/reservation.dart';
 import 'package:smart_restou/services/api_service.dart';
 import 'package:smart_restou/services/smart_resto_api.dart';
@@ -6,11 +7,13 @@ import 'package:smart_restou/services/smart_resto_api.dart';
 class ReservationScreen extends StatefulWidget {
   const ReservationScreen({
     super.key,
+    required this.user,
     required this.api,
     required this.onCancel,
     required this.onReservationConfirmed,
   });
 
+  final AppUser user;
   final SmartRestoApi api;
   final VoidCallback onCancel;
   final ValueChanged<Reservation> onReservationConfirmed;
@@ -157,7 +160,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const _ReservationHeader(),
+        _ReservationHeader(user: widget.user),
         const SizedBox(height: 28),
         Text(
           'Réserver une Table',
@@ -277,7 +280,9 @@ class _ReservationScreenState extends State<ReservationScreen> {
 }
 
 class _ReservationHeader extends StatelessWidget {
-  const _ReservationHeader();
+  const _ReservationHeader({required this.user});
+
+  final AppUser user;
 
   @override
   Widget build(BuildContext context) {
@@ -295,7 +300,14 @@ class _ReservationHeader extends StatelessWidget {
         CircleAvatar(
           backgroundColor: primary.withValues(alpha: 0.1),
           foregroundColor: primary,
-          child: const Icon(Icons.person_outline),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              user.initials,
+              maxLines: 1,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
         ),
       ],
     );

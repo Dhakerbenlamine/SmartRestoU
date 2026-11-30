@@ -201,10 +201,13 @@ class _AdminMenusScreenState extends State<AdminMenusScreen> {
             CircleAvatar(
               backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
               foregroundColor: theme.colorScheme.primary,
-              child: Text(
-                widget.user.name.isEmpty
-                    ? 'A'
-                    : widget.user.name[0].toUpperCase(),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.user.initials,
+                  maxLines: 1,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ),
             if (widget.onLogout != null)

@@ -15,6 +15,17 @@ class AppUser {
 
   bool get isAdmin => role == 'admin';
 
+  String get initials {
+    final words = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty);
+    final letters = words
+        .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
+        .join();
+    return letters.isEmpty ? '?' : letters;
+  }
+
   factory AppUser.fromJson(Map<String, dynamic> json) {
     return AppUser(
       id: _requiredString(json, 'id'),

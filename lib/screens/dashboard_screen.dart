@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:smart_restou/models/app_user.dart';
 import 'package:smart_restou/models/reservation.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
+    required this.user,
     required this.onReserve,
     this.onHistory,
     this.onLogout,
@@ -14,6 +16,7 @@ class DashboardScreen extends StatelessWidget {
     this.isShowingCachedReservations = false,
   });
 
+  final AppUser user;
   final VoidCallback onReserve;
   final VoidCallback? onHistory;
   final VoidCallback? onLogout;
@@ -29,6 +32,18 @@ class DashboardScreen extends StatelessWidget {
     final primary = theme.colorScheme.primary;
     final sortedReservations = [...reservations]
       ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    final userAvatar = CircleAvatar(
+      backgroundColor: primary.withValues(alpha: 0.1),
+      foregroundColor: primary,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          user.initials,
+          maxLines: 1,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
@@ -47,11 +62,7 @@ class DashboardScreen extends StatelessWidget {
             Text('SmartRestoU', style: theme.textTheme.titleLarge),
             const Spacer(),
             if (onLogout == null)
-              CircleAvatar(
-                backgroundColor: primary.withValues(alpha: 0.1),
-                foregroundColor: primary,
-                child: const Icon(Icons.person_outline),
-              )
+              userAvatar
             else
               PopupMenuButton<String>(
                 onSelected: (_) => onLogout!.call(),
@@ -62,11 +73,7 @@ class DashboardScreen extends StatelessWidget {
                     child: Text('Se déconnecter'),
                   ),
                 ],
-                icon: CircleAvatar(
-                  backgroundColor: primary.withValues(alpha: 0.1),
-                  foregroundColor: primary,
-                  child: const Icon(Icons.person_outline),
-                ),
+                icon: userAvatar,
               ),
           ],
         ),
